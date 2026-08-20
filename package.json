@@ -1,0 +1,19 @@
+{
+  "name": "mind-diary-ai",
+  "version": "1.0.0",
+  "description": "따뜻한 AI 감정 일기장 (Google Gemini Generative AI + Firebase + Vercel)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "keywords": [
+    "gemini",
+    "ai-diary",
+    "emotion-analysis",
+    "vercel",
+    "firebase"
+  ],
+  "author": "",
+  "license": "MIT"
+}

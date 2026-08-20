@@ -1,0 +1,1860 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>마음 일기장 - 오늘의 하루는 어땠나요?</title>
+  <!-- Google Fonts & Font Awesome -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <!-- Firebase SDK (Compat version) -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+
+  <style>
+    :root {
+      --bg-primary: #FFF9F5;
+      --bg-gradient: linear-gradient(145deg, #FFFDF9 0%, #FFF4ED 50%, #F8EFEA 100%);
+      --card-bg: rgba(255, 255, 255, 0.94);
+      --card-border: rgba(238, 222, 212, 0.85);
+      --text-main: #4A3E3D;
+      --text-muted: #8E7D7A;
+      --text-light: #B5A8A5;
+      
+      --coral-warm: #FF8A73;
+      --coral-soft: #FFA896;
+      --coral-light: #FFEBE7;
+      --peach-gold: #FFB37C;
+      --violet-pastel: #8E78EB;
+      --violet-soft: #A997F4;
+      --violet-light: #F1EEFF;
+      
+      --shadow-sm: 0 4px 12px rgba(188, 140, 115, 0.08);
+      --shadow-md: 0 10px 28px rgba(188, 140, 115, 0.12);
+      --shadow-lg: 0 20px 48px rgba(188, 140, 115, 0.16);
+      --radius-sm: 12px;
+      --radius-md: 18px;
+      --radius-lg: 26px;
+      --radius-pill: 999px;
+      
+      --font-body: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-heading: 'Gowun Dodum', 'Noto Sans KR', sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: var(--font-body);
+      background: var(--bg-gradient);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 40px 16px;
+      position: relative;
+      overflow-x: hidden;
+      line-height: 1.6;
+    }
+
+    .ambient-bg {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .glow-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: 0.55;
+      animation: floatOrb 18s ease-in-out infinite alternate;
+    }
+
+    .orb-1 {
+      width: 420px;
+      height: 420px;
+      background: #FFD2C2;
+      top: -80px;
+      left: -80px;
+    }
+
+    .orb-2 {
+      width: 480px;
+      height: 480px;
+      background: #E8DDFF;
+      bottom: -100px;
+      right: -80px;
+      animation-duration: 22s;
+      animation-delay: -5s;
+    }
+
+    .orb-3 {
+      width: 320px;
+      height: 320px;
+      background: #FFEAC2;
+      top: 40%;
+      right: 15%;
+      animation-duration: 16s;
+      animation-delay: -9s;
+    }
+
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(40px, 30px) scale(1.08); }
+      100% { transform: translate(-30px, 50px) scale(0.95); }
+    }
+
+    .app-container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 680px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .app-header {
+      text-align: center;
+      padding: 8px 12px;
+    }
+
+    .header-badges {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .badge-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--coral-light);
+      color: #D95338;
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 6px 14px;
+      border-radius: var(--radius-pill);
+      box-shadow: 0 2px 6px rgba(255, 138, 115, 0.15);
+    }
+
+    .badge-gemini {
+      background: linear-gradient(135deg, #EEF2FF 0%, #E0E7FF 100%);
+      color: #4F46E5;
+      border: 1px solid #C7D2FE;
+    }
+
+    .badge-firebase {
+      background: #FFF3D6;
+      color: #C27803;
+      border: 1px solid #FFE4A0;
+    }
+
+    .main-title {
+      font-family: var(--font-heading);
+      font-size: 2.2rem;
+      font-weight: 700;
+      color: #352826;
+      letter-spacing: -0.5px;
+      margin-bottom: 8px;
+    }
+
+    .sub-title {
+      font-size: 0.98rem;
+      color: var(--text-muted);
+      word-break: keep-all;
+      max-width: 500px;
+      margin: 0 auto;
+    }
+
+    .diary-card {
+      background: var(--card-bg);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .input-section {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .textarea-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .textarea-label {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #554442;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .textarea-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .char-count {
+      font-size: 0.82rem;
+      color: var(--text-light);
+      font-weight: 500;
+    }
+
+    .icon-text-btn {
+      background: none;
+      border: none;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 8px;
+      border-radius: var(--radius-sm);
+      transition: all 0.2s ease;
+    }
+
+    .icon-text-btn:hover {
+      background: #F4EBE8;
+      color: #C0392B;
+    }
+
+    .textarea-wrapper {
+      position: relative;
+      width: 100%;
+    }
+
+    textarea#diaryInput {
+      width: 100%;
+      font-family: var(--font-body);
+      font-size: 1.02rem;
+      line-height: 1.7;
+      color: var(--text-main);
+      background: #FCFAF8;
+      border: 1.5px solid #EFE4DC;
+      border-radius: var(--radius-md);
+      padding: 18px;
+      resize: vertical;
+      min-height: 160px;
+      max-height: 400px;
+      outline: none;
+      transition: all 0.25s ease;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.02);
+    }
+
+    textarea#diaryInput:focus {
+      background: #FFFFFF;
+      border-color: var(--coral-soft);
+      box-shadow: 0 0 0 4px rgba(255, 138, 115, 0.15), inset 0 2px 4px rgba(0, 0, 0, 0.02);
+    }
+
+    textarea#diaryInput::placeholder {
+      color: #C4B7B4;
+      font-size: 0.95rem;
+      line-height: 1.6;
+    }
+
+    .voice-status-overlay {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.95);
+      border: 1px solid #FF8A73;
+      padding: 6px 14px;
+      border-radius: var(--radius-pill);
+      box-shadow: 0 4px 14px rgba(255, 107, 107, 0.25);
+      animation: fadeIn 0.3s ease;
+      z-index: 5;
+    }
+
+    .voice-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mic-dot {
+      width: 10px;
+      height: 10px;
+      background: #FF4757;
+      border-radius: 50%;
+      animation: pulseDot 1.2s infinite ease-in-out;
+    }
+
+    .voice-text {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: #D9383A;
+    }
+
+    @keyframes pulseDot {
+      0% { transform: scale(0.9); opacity: 0.7; box-shadow: 0 0 0 0 rgba(255, 71, 87, 0.6); }
+      70% { transform: scale(1.2); opacity: 1; box-shadow: 0 0 0 8px rgba(255, 71, 87, 0); }
+      100% { transform: scale(0.9); opacity: 0.7; box-shadow: 0 0 0 0 rgba(255, 71, 87, 0); }
+    }
+
+    .sample-tags-wrapper {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 2px 0;
+    }
+
+    .sample-label {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .sample-tag {
+      background: #F7EFEA;
+      border: 1px solid #ECDCD4;
+      color: #6C5B58;
+      font-size: 0.8rem;
+      padding: 5px 11px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .sample-tag:hover {
+      background: #FFE8DF;
+      border-color: #FFBFA8;
+      color: #D9482C;
+      transform: translateY(-1px);
+    }
+
+    .button-group {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-top: 6px;
+    }
+
+    .btn {
+      font-family: var(--font-body);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 0.98rem;
+      font-weight: 600;
+      padding: 13px 18px;
+      border-radius: var(--radius-md);
+      border: none;
+      cursor: pointer;
+      transition: all 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-voice {
+      background: #FFF0EA;
+      color: #D64F34;
+      border: 1.5px solid #FFD3C4;
+    }
+
+    .btn-voice:hover {
+      background: #FFE3D8;
+      border-color: #FFAE97;
+      box-shadow: 0 6px 16px rgba(255, 138, 115, 0.2);
+      transform: translateY(-2px);
+    }
+
+    .btn-voice.recording {
+      background: #FF5A5F;
+      color: #FFFFFF;
+      border-color: #FF5A5F;
+      animation: recordingButtonPulse 1.8s infinite ease-in-out;
+      box-shadow: 0 6px 20px rgba(255, 90, 95, 0.4);
+    }
+
+    @keyframes recordingButtonPulse {
+      0% { box-shadow: 0 0 0 0 rgba(255, 90, 95, 0.5); }
+      70% { box-shadow: 0 0 0 14px rgba(255, 90, 95, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(255, 90, 95, 0); }
+    }
+
+    .btn-analyze {
+      background: linear-gradient(135deg, #FF8A73 0%, #FA7268 50%, #906BFF 100%);
+      background-size: 200% auto;
+      color: #FFFFFF;
+      border: none;
+      box-shadow: 0 8px 22px rgba(250, 114, 104, 0.32);
+    }
+
+    .btn-analyze:hover {
+      background-position: right center;
+      transform: translateY(-2px);
+      box-shadow: 0 12px 28px rgba(144, 107, 255, 0.35);
+    }
+
+    .btn-save {
+      background: linear-gradient(135deg, #2ED573 0%, #20BF6B 100%);
+      color: #FFFFFF;
+      border: none;
+      box-shadow: 0 6px 18px rgba(46, 213, 115, 0.3);
+    }
+
+    .btn-save:hover {
+      background: linear-gradient(135deg, #26af5f 0%, #1ba059 100%);
+      box-shadow: 0 8px 22px rgba(46, 213, 115, 0.42);
+      transform: translateY(-2px);
+    }
+
+    .btn-new {
+      background: #F4EFEB;
+      color: #5D4D4A;
+      border: 1.5px solid #E4D8CE;
+    }
+
+    .btn-new:hover {
+      background: #EAE2DB;
+      border-color: #D3C3B6;
+      color: #2F211F;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(188, 140, 115, 0.15);
+    }
+
+    .btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+      transform: none !important;
+      box-shadow: none !important;
+    }
+
+    .ai-response-section {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .response-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .response-title {
+      font-family: var(--font-heading);
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #3C2E2C;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ai-avatar {
+      font-size: 1.3rem;
+      background: var(--violet-light);
+      padding: 4px 6px;
+      border-radius: 8px;
+    }
+
+    .status-badge-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ai-engine-badge {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: #4F46E5;
+      background: #EEF2FF;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      border: 1px solid #C7D2FE;
+    }
+
+    .save-status-tag {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #1E824C;
+      background: #EAF8EE;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      border: 1px solid #BEE8CD;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .ai-response-box {
+      background: #F8F7F5;
+      border: 1.5px solid #EBE4DE;
+      border-radius: var(--radius-md);
+      padding: 24px;
+      min-height: 180px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      transition: all 0.35s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .ai-response-box.has-result {
+      background: linear-gradient(160deg, #FFFFFF 0%, #FDFBF9 100%);
+      border-color: #E2D7CF;
+      box-shadow: 0 8px 24px rgba(188, 140, 115, 0.08);
+    }
+
+    .placeholder-content {
+      text-align: center;
+      padding: 20px 10px;
+      color: var(--text-muted);
+    }
+
+    .placeholder-icon {
+      font-size: 2.2rem;
+      color: #D3C4BE;
+      margin-bottom: 12px;
+    }
+
+    .placeholder-text {
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: #6D5C59;
+      margin-bottom: 6px;
+    }
+
+    .placeholder-subtext {
+      font-size: 0.88rem;
+      color: var(--text-light);
+    }
+
+    .loading-content {
+      text-align: center;
+      padding: 30px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .cozy-spinner {
+      position: relative;
+      width: 60px;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .spinner-ring {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border: 3px solid #F1E5DF;
+      border-top-color: var(--coral-warm);
+      border-right-color: var(--violet-soft);
+      border-radius: 50%;
+      animation: spin 1.2s cubic-bezier(0.68, -0.55, 0.27, 1.55) infinite;
+    }
+
+    .heart-pulse {
+      font-size: 1.6rem;
+      animation: heartBeat 1.4s infinite ease-in-out;
+    }
+
+    @keyframes spin {
+      100% { transform: rotate(360deg); }
+    }
+
+    @keyframes heartBeat {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.25); }
+    }
+
+    .loading-main-text {
+      font-size: 1.02rem;
+      font-weight: 600;
+      color: #4C3C3A;
+    }
+
+    .loading-sub-text {
+      font-size: 0.88rem;
+      color: var(--violet-pastel);
+      font-weight: 500;
+    }
+
+    .result-content {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      animation: slideUpFade 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .result-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px dashed #EADECE;
+    }
+
+    .emotion-badge-container {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .emotion-emoji {
+      font-size: 2.8rem;
+      line-height: 1;
+      background: #FFF6F0;
+      padding: 10px;
+      border-radius: 20px;
+      box-shadow: 0 4px 12px rgba(255, 140, 100, 0.15);
+      display: inline-block;
+      animation: bounceEmoji 1s ease;
+    }
+
+    @keyframes bounceEmoji {
+      0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+      40% { transform: translateY(-10px); }
+      60% { transform: translateY(-5px); }
+    }
+
+    .emotion-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .emotion-subtitle {
+      font-size: 0.78rem;
+      color: var(--text-light);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .emotion-label {
+      font-family: var(--font-heading);
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: #2F211F;
+    }
+
+    .mood-pill {
+      font-size: 0.85rem;
+      font-weight: 600;
+      background: #FFF4DC;
+      color: #9E6100;
+      padding: 6px 14px;
+      border-radius: var(--radius-pill);
+      border: 1px solid #FFE4A3;
+    }
+
+    .emotion-meter-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background: #FAF6F2;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+    }
+
+    .meter-label-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #7A6966;
+    }
+
+    .meter-score {
+      color: #D95338;
+    }
+
+    .meter-bar-bg {
+      width: 100%;
+      height: 8px;
+      background: #E8DCD4;
+      border-radius: var(--radius-pill);
+      overflow: hidden;
+    }
+
+    .meter-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #FFB37C, #FF7E67, #9B82F3);
+      border-radius: var(--radius-pill);
+      transition: width 1s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .message-card {
+      position: relative;
+      background: #FCFAF8;
+      border: 1px solid #F0E4DC;
+      border-left: 4px solid #FF8A73;
+      border-radius: var(--radius-sm);
+      padding: 18px 24px;
+    }
+
+    .quote-mark {
+      font-family: serif;
+      font-size: 2rem;
+      color: #ECCBC1;
+      line-height: 0;
+      user-select: none;
+    }
+
+    .quote-mark.open {
+      margin-bottom: 8px;
+    }
+
+    .quote-mark.close {
+      text-align: right;
+      margin-top: 8px;
+    }
+
+    .message-body {
+      font-family: var(--font-heading);
+      font-size: 1.06rem;
+      line-height: 1.85;
+      color: #382B29;
+      white-space: pre-line;
+      word-break: keep-all;
+    }
+
+    .care-tip-box {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: #F4F8F4;
+      border: 1px solid #DCEADF;
+      padding: 12px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 0.9rem;
+      color: #2F5938;
+    }
+
+    .care-tip-icon {
+      font-size: 1.3rem;
+      flex-shrink: 0;
+    }
+
+    .care-tip-content strong {
+      margin-right: 4px;
+      color: #224C2B;
+    }
+
+    .result-actions {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-top: 6px;
+    }
+
+    .action-pill-btn {
+      background: #FFFFFF;
+      border: 1px solid #E4D8CE;
+      color: #6C5B58;
+      font-size: 0.85rem;
+      font-weight: 500;
+      padding: 7px 14px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+    }
+
+    .action-pill-btn:hover {
+      background: #FFF4EE;
+      border-color: #FFB39F;
+      color: #D9482C;
+    }
+
+    .history-card {
+      background: var(--card-bg);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 12px;
+      border-bottom: 1.5px solid #F3E9E2;
+    }
+
+    .history-title {
+      font-family: var(--font-heading);
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #3C2E2C;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .history-count {
+      font-size: 0.82rem;
+      font-weight: 600;
+      background: #F4EBE6;
+      color: #8C6A5E;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      max-height: 520px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .history-list::-webkit-scrollbar {
+      width: 6px;
+    }
+    .history-list::-webkit-scrollbar-thumb {
+      background: #E8D8D0;
+      border-radius: 10px;
+    }
+
+    .history-item {
+      background: #FCFAF8;
+      border: 1px solid #EDE2DA;
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: all 0.25s ease;
+    }
+
+    .history-item:hover {
+      background: #FFFFFF;
+      border-color: #FFC0B0;
+      box-shadow: 0 6px 18px rgba(188, 140, 115, 0.12);
+      transform: translateY(-2px);
+    }
+
+    .history-item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .history-emotion-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: #3C2B29;
+    }
+
+    .history-date {
+      font-size: 0.78rem;
+      color: var(--text-light);
+    }
+
+    .history-diary-text {
+      font-size: 0.92rem;
+      color: #554442;
+      line-height: 1.6;
+      white-space: pre-line;
+      background: #F8F3EF;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+    }
+
+    .history-ai-reply {
+      font-size: 0.88rem;
+      color: #7B6865;
+      line-height: 1.6;
+      padding-left: 8px;
+      border-left: 3px solid var(--violet-soft);
+      font-family: var(--font-heading);
+    }
+
+    .history-item-footer {
+      display: flex;
+      justify-content: flex-end;
+      padding-top: 4px;
+    }
+
+    .btn-delete-history {
+      background: none;
+      border: none;
+      color: #B59C98;
+      font-size: 0.78rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      transition: all 0.2s ease;
+    }
+
+    .btn-delete-history:hover {
+      color: #D9383A;
+      background: #FEECEB;
+    }
+
+    .empty-history {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--text-muted);
+    }
+
+    .empty-history-icon {
+      font-size: 2rem;
+      color: #E2D2CB;
+      margin-bottom: 8px;
+    }
+
+    .app-footer {
+      text-align: center;
+      font-size: 0.86rem;
+      color: var(--text-light);
+      padding-top: 8px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%) translateY(0);
+      background: rgba(48, 38, 36, 0.92);
+      backdrop-filter: blur(8px);
+      color: #FFFFFF;
+      font-size: 0.9rem;
+      font-weight: 500;
+      padding: 12px 24px;
+      border-radius: var(--radius-pill);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.2);
+      z-index: 999;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .toast.hidden {
+      opacity: 0;
+      transform: translateX(-50%) translateY(20px);
+      pointer-events: none;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes slideUpFade {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @media (max-width: 600px) {
+      body {
+        padding: 20px 12px;
+      }
+
+      .diary-card, .history-card {
+        padding: 20px 16px;
+        border-radius: 20px;
+        gap: 20px;
+      }
+
+      .main-title {
+        font-size: 1.7rem;
+      }
+
+      .button-group {
+        grid-template-columns: 1fr;
+      }
+
+      .btn {
+        padding: 13px 16px;
+        font-size: 0.96rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Ambient background glow elements -->
+  <div class="ambient-bg">
+    <div class="glow-orb orb-1"></div>
+    <div class="glow-orb orb-2"></div>
+    <div class="glow-orb orb-3"></div>
+  </div>
+
+  <div class="app-container">
+    <!-- Header Section -->
+    <header class="app-header">
+      <div class="header-badges">
+        <div class="badge-tag">
+          <i class="fa-solid fa-feather-pointed"></i> 따뜻한 감정 일기
+        </div>
+        <div class="badge-tag badge-gemini">
+          <i class="fa-solid fa-wand-magic-sparkles"></i> Google Gemini AI
+        </div>
+        <div class="badge-tag badge-firebase">
+          <i class="fa-solid fa-cloud"></i> Firebase Cloud
+        </div>
+      </div>
+      <h1 class="main-title">오늘의 하루는 어땠나요?</h1>
+      <p class="sub-title">말이나 글로 편안하게 당신의 하루를 들려주세요. Gemini AI가 당신의 마음에 따뜻한 위로를 전해드립니다.</p>
+    </header>
+
+    <!-- Main Diary Card -->
+    <main class="diary-card">
+      <!-- Input Section -->
+      <div class="input-section">
+        <div class="textarea-header">
+          <span class="textarea-label"><i class="fa-regular fa-pen-to-square"></i> 오늘 하루 기록하기</span>
+          <div class="textarea-meta">
+            <span id="charCount" class="char-count">0자</span>
+            <button id="quickNewBtn" class="icon-text-btn" title="새로 쓰기">
+              <i class="fa-solid fa-rotate-left"></i> 비우기
+            </button>
+          </div>
+        </div>
+
+        <div class="textarea-wrapper">
+          <textarea
+            id="diaryInput"
+            placeholder="오늘 있었던 일이나 느꼈던 감정을 자유롭게 적어보세요...&#10;예) 오늘 중요한 발표가 있었는데 생각보다 잘 끝나서 뿌듯했어! 그런데 긴장을 많이 했더니 조금 피곤하네."
+            rows="7"
+          ></textarea>
+
+          <!-- Voice recording live overlay indicator -->
+          <div id="voiceStatusOverlay" class="voice-status-overlay hidden">
+            <div class="voice-badge">
+              <span class="mic-dot"></span>
+              <span class="voice-text">목소리를 듣고 있어요... 편하게 말씀하세요</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Sample Tags -->
+        <div class="sample-tags-wrapper">
+          <span class="sample-label">💡 예시 일기:</span>
+          <button class="sample-tag" data-text="오늘 회사에서 프로젝트를 성공적으로 마쳐서 칭찬을 받았다! 팀원들이랑 맛있는 저녁도 먹고 정말 뿌듯하고 기분 좋은 하루였다.">
+            😃 뿌듯한 하루
+          </button>
+          <button class="sample-tag" data-text="열심히 준비했던 시험 결과가 생각보다 아쉽게 나왔다. 속상하고 마음이 조금 답답해서 종일 멍하니 있었다.">
+            😢 속상한 날
+          </button>
+          <button class="sample-tag" data-text="주말에 좋아하는 카페에서 조용히 책을 읽으며 따뜻한 커피를 마셨다. 잔잔하고 마음이 평온해지는 시간이었다.">
+            🌿 평온한 휴식
+          </button>
+          <button class="sample-tag" data-text="일이 너무 몰려와서 하루 종일 야근하고 녹초가 되었다. 몸도 무겁고 어깨도 결리고 그냥 푹 자고 싶다.">
+            😴 지친 하루
+          </button>
+        </div>
+
+        <!-- Action Button Group (Voice, Analyze, Save to DB, New Entry) -->
+        <div class="button-group">
+          <button id="voiceBtn" class="btn btn-voice" type="button">
+            <span class="btn-icon-wrap">
+              <i class="fa-solid fa-microphone mic-icon"></i>
+            </span>
+            <span class="btn-text">🎙️ 음성으로 입력</span>
+          </button>
+
+          <button id="analyzeBtn" class="btn btn-analyze" type="button">
+            <span class="btn-icon-wrap">
+              <i class="fa-solid fa-wand-magic-sparkles sparkle-icon"></i>
+            </span>
+            <span class="btn-text">✨ AI 감정 분석</span>
+          </button>
+
+          <button id="saveBtn" class="btn btn-save" type="button">
+            <span class="btn-icon-wrap">
+              <i class="fa-solid fa-floppy-disk save-icon"></i>
+            </span>
+            <span class="btn-text">💾 데이터베이스 저장</span>
+          </button>
+
+          <button id="newEntryBtn" class="btn btn-new" type="button">
+            <span class="btn-icon-wrap">
+              <i class="fa-solid fa-plus"></i>
+            </span>
+            <span class="btn-text">➕ 새로 만들기</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- AI Response Section -->
+      <section class="ai-response-section" aria-live="polite">
+        <div class="response-header">
+          <h2 class="response-title">
+            <span class="ai-avatar">🤖</span>
+            <span>AI의 답변</span>
+          </h2>
+          <div class="status-badge-wrap">
+            <span id="aiEngineBadge" class="ai-engine-badge hidden">✨ Gemini AI</span>
+            <div id="saveStatusTag" class="save-status-tag hidden">
+              <i class="fa-solid fa-cloud-arrow-up"></i> Firebase 저장됨
+            </div>
+          </div>
+        </div>
+
+        <!-- Default / Result Box -->
+        <div id="aiResponseBox" class="ai-response-box default-state">
+          <!-- Placeholder state -->
+          <div id="placeholderView" class="placeholder-content">
+            <div class="placeholder-icon">
+              <i class="fa-regular fa-comment-dots"></i>
+            </div>
+            <p class="placeholder-text">여기에 AI의 분석과 답변이 표시됩니다.</p>
+            <p class="placeholder-subtext">일기를 작성하고 [✨ AI 감정 분석] 또는 [💾 데이터베이스 저장]을 눌러보세요.</p>
+          </div>
+
+          <!-- Loading state -->
+          <div id="loadingView" class="loading-content hidden">
+            <div class="cozy-spinner">
+              <div class="heart-pulse">💖</div>
+              <div class="spinner-ring"></div>
+            </div>
+            <p class="loading-main-text">Gemini AI가 당신의 마음에 공감하고 있어요...</p>
+            <p class="loading-sub-text">따뜻한 위로의 편지를 작성 중입니다 ✨</p>
+          </div>
+
+          <!-- Result state -->
+          <div id="resultView" class="result-content hidden">
+            <div class="result-header">
+              <div class="emotion-badge-container">
+                <span id="emotionEmoji" class="emotion-emoji">😃</span>
+                <div class="emotion-info">
+                  <span class="emotion-subtitle">오늘의 대표 감정</span>
+                  <span id="emotionLabel" class="emotion-label">행복 & 기쁨</span>
+                </div>
+              </div>
+              <div id="emotionMoodTag" class="mood-pill">기분 맑음 ☀️</div>
+            </div>
+
+            <!-- Emotion Meter -->
+            <div class="emotion-meter-wrap">
+              <div class="meter-label-row">
+                <span class="meter-title">감정 공감 지수</span>
+                <span id="emotionScoreText" class="meter-score">95% 공감</span>
+              </div>
+              <div class="meter-bar-bg">
+                <div id="emotionProgressBar" class="meter-bar-fill" style="width: 85%;"></div>
+              </div>
+            </div>
+
+            <!-- AI Message Content -->
+            <div class="message-card">
+              <div class="quote-mark open">“</div>
+              <div id="aiMessageText" class="message-body"></div>
+              <div class="quote-mark close">”</div>
+            </div>
+
+            <!-- Warm Tips / Care Recommendation -->
+            <div class="care-tip-box">
+              <span class="care-tip-icon">☕</span>
+              <div class="care-tip-content">
+                <strong>오늘을 위한 작은 선물:</strong>
+                <span id="careTipText">좋아하는 따뜻한 차 한 잔과 함께 오늘 하루를 기분 좋게 마무리해보세요.</span>
+              </div>
+            </div>
+
+            <!-- Action footer (TTS read, copy) -->
+            <div class="result-actions">
+              <button id="ttsReadBtn" class="action-pill-btn" title="음성으로 듣기">
+                <i class="fa-solid fa-volume-high"></i> 목소리로 듣기
+              </button>
+              <button id="copyResultBtn" class="action-pill-btn" title="답변 복사하기">
+                <i class="fa-regular fa-copy"></i> 답변 복사
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Diary History Section (Firebase Cloud Firestore) -->
+    <section class="history-card">
+      <div class="history-header">
+        <h2 class="history-title">
+          <i class="fa-solid fa-book-bookmark" style="color: #FF8A73;"></i>
+          <span>데이터베이스 저장 목록</span>
+        </h2>
+        <span id="historyCount" class="history-count">0편</span>
+      </div>
+
+      <div id="historyList" class="history-list">
+        <div id="emptyHistory" class="empty-history">
+          <div class="empty-history-icon"><i class="fa-regular fa-folder-open"></i></div>
+          <p>아직 데이터베이스에 저장된 일기가 없어요.</p>
+          <p style="font-size: 0.82rem; color: #B5A8A5; margin-top: 4px;">오늘의 첫 일기를 작성하고 [💾 데이터베이스 저장]을 눌러보세요!</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="app-footer">
+      <p>당신의 소중한 하루와 모든 감정을 늘 응원합니다 🌿</p>
+    </footer>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- Application Logic & Firebase Script -->
+  <script>
+    // ----------------------------------------------------
+    // 0. Firebase Configuration & Initialization
+    // ----------------------------------------------------
+    const firebaseConfig = {
+      apiKey: "AIzaSyD_jbsTW6YimXG3wKGtGAOYHdE5aUkdYGs",
+      authDomain: "diary-c2a17.firebaseapp.com",
+      projectId: "diary-c2a17",
+      storageBucket: "diary-c2a17.firebasestorage.app",
+      messagingSenderId: "35845315409",
+      appId: "1:35845315409:web:c9a9e8c3508b6d2ad81170"
+    };
+
+    let db = null;
+    try {
+      firebase.initializeApp(firebaseConfig);
+      db = firebase.firestore();
+      console.log('✨ Firebase successfully initialized!');
+    } catch (e) {
+      console.error('Firebase initialization error:', e);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      // DOM Elements
+      const diaryInput = document.getElementById('diaryInput');
+      const charCount = document.getElementById('charCount');
+      const quickNewBtn = document.getElementById('quickNewBtn');
+      const voiceBtn = document.getElementById('voiceBtn');
+      const analyzeBtn = document.getElementById('analyzeBtn');
+      const saveBtn = document.getElementById('saveBtn');
+      const newEntryBtn = document.getElementById('newEntryBtn');
+      const voiceStatusOverlay = document.getElementById('voiceStatusOverlay');
+      const sampleTags = document.querySelectorAll('.sample-tag');
+
+      // AI Response View Elements
+      const aiResponseBox = document.getElementById('aiResponseBox');
+      const placeholderView = document.getElementById('placeholderView');
+      const loadingView = document.getElementById('loadingView');
+      const resultView = document.getElementById('resultView');
+      const emotionEmoji = document.getElementById('emotionEmoji');
+      const emotionLabel = document.getElementById('emotionLabel');
+      const emotionMoodTag = document.getElementById('emotionMoodTag');
+      const emotionScoreText = document.getElementById('emotionScoreText');
+      const emotionProgressBar = document.getElementById('emotionProgressBar');
+      const aiMessageText = document.getElementById('aiMessageText');
+      const careTipText = document.getElementById('careTipText');
+      const ttsReadBtn = document.getElementById('ttsReadBtn');
+      const copyResultBtn = document.getElementById('copyResultBtn');
+      const saveStatusTag = document.getElementById('saveStatusTag');
+      const aiEngineBadge = document.getElementById('aiEngineBadge');
+      const toast = document.getElementById('toast');
+
+      // History Elements
+      const historyList = document.getElementById('historyList');
+      const historyCount = document.getElementById('historyCount');
+      const emptyHistory = document.getElementById('emptyHistory');
+
+      // State
+      let isRecording = false;
+      let recognition = null;
+      let latestAiResponse = '';
+      let currentAnalysisResult = null;
+      let currentAnalyzedText = '';
+      let toastTimeout = null;
+
+      // ----------------------------------------------------
+      // 1. Web Speech API (음성 인식)
+      // ----------------------------------------------------
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+      if (SpeechRecognition) {
+        recognition = new SpeechRecognition();
+        recognition.lang = 'ko-KR';
+        recognition.continuous = true;
+        recognition.interimResults = true;
+
+        let finalTranscriptBeforeStart = '';
+
+        recognition.onstart = () => {
+          isRecording = true;
+          finalTranscriptBeforeStart = diaryInput.value;
+          updateVoiceButtonUI(true);
+          showVoiceOverlay(true);
+          showToast('🎙️ 음성 인식이 시작되었습니다. 편하게 말씀해 주세요!');
+        };
+
+        recognition.onresult = (event) => {
+          let interimTranscript = '';
+          let currentSessionFinal = '';
+
+          for (let i = event.resultIndex; i < event.results.length; ++i) {
+            const transcript = event.results[i][0].transcript;
+            if (event.results[i].isFinal) {
+              currentSessionFinal += transcript + ' ';
+            } else {
+              interimTranscript += transcript;
+            }
+          }
+
+          const prefix = finalTranscriptBeforeStart ? (finalTranscriptBeforeStart.trim() + ' ') : '';
+          diaryInput.value = prefix + currentSessionFinal + interimTranscript;
+          updateCharCount();
+          diaryInput.scrollTop = diaryInput.scrollHeight;
+        };
+
+        recognition.onerror = (event) => {
+          console.warn('Speech Recognition Error:', event.error);
+          let errorMsg = '음성 인식 중 오류가 발생했습니다.';
+          if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+            errorMsg = '마이크 권한이 차단되어 있습니다. 브라우저 설정에서 마이크를 허용해주세요.';
+          } else if (event.error === 'no-speech') {
+            errorMsg = '음성이 감지되지 않았습니다. 다시 시도해 주세요.';
+          }
+          showToast(errorMsg);
+          stopRecording();
+        };
+
+        recognition.onend = () => {
+          if (isRecording) {
+            stopRecording();
+          }
+        };
+      } else {
+        console.warn('Web Speech API is not supported in this browser.');
+      }
+
+      function toggleVoiceRecording() {
+        if (!SpeechRecognition) {
+          showToast('⚠️ 현재 브라우저는 음성 인식을 지원하지 않습니다. Chrome이나 Edge를 이용해주세요.');
+          return;
+        }
+
+        if (isRecording) {
+          stopRecording();
+        } else {
+          startRecording();
+        }
+      }
+
+      function startRecording() {
+        try {
+          recognition.start();
+        } catch (e) {
+          console.error('Failed to start speech recognition:', e);
+          stopRecording();
+        }
+      }
+
+      function stopRecording() {
+        isRecording = false;
+        updateVoiceButtonUI(false);
+        showVoiceOverlay(false);
+        try {
+          recognition.stop();
+        } catch (e) {}
+      }
+
+      function updateVoiceButtonUI(recording) {
+        if (recording) {
+          voiceBtn.classList.add('recording');
+          voiceBtn.querySelector('.btn-text').textContent = '⏹️ 음성 인식 종료';
+          voiceBtn.querySelector('.mic-icon').className = 'fa-solid fa-microphone-lines mic-icon';
+        } else {
+          voiceBtn.classList.remove('recording');
+          voiceBtn.querySelector('.btn-text').textContent = '🎙️ 음성으로 입력';
+          voiceBtn.querySelector('.mic-icon').className = 'fa-solid fa-microphone mic-icon';
+        }
+      }
+
+      function showVoiceOverlay(show) {
+        if (show) {
+          voiceStatusOverlay.classList.remove('hidden');
+        } else {
+          voiceStatusOverlay.classList.add('hidden');
+        }
+      }
+
+      // ----------------------------------------------------
+      // 2. Textarea & Sample Helpers
+      // ----------------------------------------------------
+      function updateCharCount() {
+        const len = diaryInput.value.length;
+        charCount.textContent = `${len.toLocaleString()}자`;
+      }
+
+      diaryInput.addEventListener('input', () => {
+        updateCharCount();
+        saveStatusTag.classList.add('hidden');
+      });
+
+      sampleTags.forEach(tag => {
+        tag.addEventListener('click', () => {
+          const sampleText = tag.getAttribute('data-text');
+          diaryInput.value = sampleText;
+          updateCharCount();
+          saveStatusTag.classList.add('hidden');
+          diaryInput.focus();
+          showToast('예시 일기가 입력되었습니다. [✨ AI 감정 분석]을 눌러보세요!');
+        });
+      });
+
+      voiceBtn.addEventListener('click', toggleVoiceRecording);
+
+      // ----------------------------------------------------
+      // 3. ➕ 새로 만들기 (Reset & New Entry)
+      // ----------------------------------------------------
+      function handleNewEntry() {
+        if (isRecording) {
+          stopRecording();
+        }
+
+        if (diaryInput.value.trim().length > 0) {
+          if (!confirm('새로운 일기를 작성하시겠습니까?\n(현재 작성 중인 내용은 초기화됩니다.)')) {
+            return;
+          }
+        }
+
+        diaryInput.value = '';
+        updateCharCount();
+        currentAnalysisResult = null;
+        currentAnalyzedText = '';
+        latestAiResponse = '';
+
+        placeholderView.classList.remove('hidden');
+        loadingView.classList.add('hidden');
+        resultView.classList.add('hidden');
+        aiResponseBox.classList.remove('has-result');
+        saveStatusTag.classList.add('hidden');
+        aiEngineBadge.classList.add('hidden');
+
+        diaryInput.focus();
+        showToast('📝 새로운 일기 작성을 시작합니다.');
+      }
+
+      newEntryBtn.addEventListener('click', handleNewEntry);
+      quickNewBtn.addEventListener('click', handleNewEntry);
+
+      // ----------------------------------------------------
+      // 4. Gemini Generative AI Request
+      // ----------------------------------------------------
+      async function requestGeminiAnalysis(text) {
+        const response = await fetch('/api/analyze', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ diaryText: text })
+        });
+
+        if (!response.ok) {
+          const errData = await response.json().catch(() => ({}));
+          throw new Error(errData.error || `서버 에러 (${response.status})`);
+        }
+
+        const data = await response.json();
+        if (data.success && data.result) {
+          return {
+            result: data.result,
+            source: data.source || 'gemini'
+          };
+        } else {
+          throw new Error(data.error || '분석 결과를 받지 못했습니다.');
+        }
+      }
+
+      // Handle AI Emotion Analysis Button Click
+      analyzeBtn.addEventListener('click', async () => {
+        const text = diaryInput.value.trim();
+
+        if (!text) {
+          showToast('✍️ 먼저 일기 내용을 작성하거나 음성으로 입력해주세요!');
+          diaryInput.focus();
+          return;
+        }
+
+        if (isRecording) {
+          stopRecording();
+        }
+
+        // Loading State UI
+        placeholderView.classList.add('hidden');
+        resultView.classList.add('hidden');
+        loadingView.classList.remove('hidden');
+        aiResponseBox.classList.remove('has-result');
+        aiEngineBadge.classList.add('hidden');
+
+        analyzeBtn.disabled = true;
+        analyzeBtn.querySelector('.btn-text').textContent = '✨ Gemini 생각 중...';
+        analyzeBtn.querySelector('.sparkle-icon').className = 'fa-solid fa-spinner fa-spin sparkle-icon';
+
+        aiResponseBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+        try {
+          // Call Gemini AI
+          const { result, source } = await requestGeminiAnalysis(text);
+          currentAnalysisResult = result;
+          currentAnalyzedText = text;
+
+          displayAnalysisResult(result, source);
+          showToast('✨ Gemini AI의 진짜 감정 분석과 위로 메시지가 도착했습니다!');
+        } catch (err) {
+          console.error('Gemini Analysis Error:', err);
+          showToast(`⚠️ AI 분석 오류: ${err.message}`);
+          loadingView.classList.add('hidden');
+          placeholderView.classList.remove('hidden');
+        } finally {
+          analyzeBtn.disabled = false;
+          analyzeBtn.querySelector('.btn-text').textContent = '✨ AI 감정 분석';
+          analyzeBtn.querySelector('.sparkle-icon').className = 'fa-solid fa-wand-magic-sparkles sparkle-icon';
+        }
+      });
+
+      function displayAnalysisResult(result, source = 'gemini') {
+        loadingView.classList.add('hidden');
+        resultView.classList.remove('hidden');
+        aiResponseBox.classList.add('has-result');
+
+        emotionEmoji.textContent = result.emoji || '🌿';
+        emotionLabel.textContent = result.name || '마음 기록';
+        emotionMoodTag.textContent = result.moodTag || '마음 맑음 ☀️';
+        emotionScoreText.textContent = `${result.confidence || 95}% 공감 지수`;
+        emotionProgressBar.style.width = `${result.confidence || 95}%`;
+
+        aiMessageText.textContent = result.message || '';
+        careTipText.textContent = result.careTip || '';
+
+        if (source === 'gemini') {
+          aiEngineBadge.textContent = '✨ Gemini AI 분석';
+          aiEngineBadge.classList.remove('hidden');
+        } else {
+          aiEngineBadge.classList.add('hidden');
+        }
+
+        latestAiResponse = `[오늘의 감정: ${result.name} ${result.emoji}]\n\n${result.message}\n\n💡 추천: ${result.careTip}`;
+      }
+
+      // ----------------------------------------------------
+      // 5. 💾 데이터베이스 저장 (Save to Firebase Firestore)
+      // ----------------------------------------------------
+      async function handleSaveToDatabase() {
+        const text = diaryInput.value.trim();
+
+        if (!text) {
+          showToast('✍️ 저장할 일기 내용을 먼저 작성해주세요!');
+          diaryInput.focus();
+          return;
+        }
+
+        if (isRecording) {
+          stopRecording();
+        }
+
+        if (!db) {
+          showToast('⚠️ Firebase 데이터베이스가 연결되지 않았습니다.');
+          return;
+        }
+
+        // Run Gemini analysis if not already done
+        let analysisData = currentAnalysisResult;
+        if (!analysisData || currentAnalyzedText !== text) {
+          placeholderView.classList.add('hidden');
+          resultView.classList.add('hidden');
+          loadingView.classList.remove('hidden');
+          aiResponseBox.classList.remove('has-result');
+
+          saveBtn.disabled = true;
+          saveBtn.querySelector('.btn-text').textContent = '🤖 AI 분석 & 저장 중...';
+          saveBtn.querySelector('.save-icon').className = 'fa-solid fa-spinner fa-spin save-icon';
+
+          try {
+            const { result, source } = await requestGeminiAnalysis(text);
+            analysisData = result;
+            currentAnalysisResult = result;
+            currentAnalyzedText = text;
+            displayAnalysisResult(result, source);
+          } catch (err) {
+            console.error('Save analyze error:', err);
+            showToast(`⚠️ AI 분석 오류: ${err.message}`);
+            loadingView.classList.add('hidden');
+            placeholderView.classList.remove('hidden');
+            saveBtn.disabled = false;
+            saveBtn.querySelector('.btn-text').textContent = '💾 데이터베이스 저장';
+            saveBtn.querySelector('.save-icon').className = 'fa-solid fa-floppy-disk save-icon';
+            return;
+          }
+        } else {
+          saveBtn.disabled = true;
+          saveBtn.querySelector('.btn-text').textContent = '💾 저장 중...';
+          saveBtn.querySelector('.save-icon').className = 'fa-solid fa-spinner fa-spin save-icon';
+        }
+
+        try {
+          const docData = {
+            diaryText: text,
+            emotionEmoji: analysisData.emoji,
+            emotionLabel: analysisData.name,
+            emotionMoodTag: analysisData.moodTag,
+            emotionCategory: analysisData.category,
+            confidence: analysisData.confidence,
+            aiMessage: analysisData.message,
+            careTip: analysisData.careTip,
+            createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+            createdDateString: new Date().toLocaleString('ko-KR', {
+              year: 'numeric',
+              month: 'long',
+              day: 'numeric',
+              weekday: 'short',
+              hour: '2-digit',
+              minute: '2-digit'
+            })
+          };
+
+          await db.collection('diaries').add(docData);
+          saveStatusTag.classList.remove('hidden');
+          showToast('☁️ Firebase 데이터베이스에 성공적으로 저장되었습니다!');
+
+          const historyCard = document.querySelector('.history-card');
+          if (historyCard) {
+            historyCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }
+        } catch (error) {
+          console.error('Firebase save error:', error);
+          showToast('⚠️ Firebase 저장 중 오류가 발생했습니다.');
+        } finally {
+          saveBtn.disabled = false;
+          saveBtn.querySelector('.btn-text').textContent = '💾 데이터베이스 저장';
+          saveBtn.querySelector('.save-icon').className = 'fa-solid fa-floppy-disk save-icon';
+        }
+      }
+
+      saveBtn.addEventListener('click', handleSaveToDatabase);
+
+      // ----------------------------------------------------
+      // 6. Firestore Real-time Listener (목록 동기화)
+      // ----------------------------------------------------
+      function subscribeToDiaryHistory() {
+        if (!db) return;
+
+        try {
+          db.collection('diaries')
+            .orderBy('createdAt', 'desc')
+            .onSnapshot((snapshot) => {
+              renderHistoryList(snapshot.docs);
+            }, (error) => {
+              console.warn('Firestore fallback ordering query:', error);
+              db.collection('diaries').onSnapshot((snapshot) => {
+                const docs = snapshot.docs.sort((a, b) => {
+                  const tA = a.data().createdAt ? a.data().createdAt.toMillis() : 0;
+                  const tB = b.data().createdAt ? b.data().createdAt.toMillis() : 0;
+                  return tB - tA;
+                });
+                renderHistoryList(docs);
+              });
+            });
+        } catch (e) {
+          console.error('Failed to subscribe to history:', e);
+        }
+      }
+
+      function renderHistoryList(docs) {
+        historyList.innerHTML = '';
+        historyCount.textContent = `${docs.length}편`;
+
+        if (!docs || docs.length === 0) {
+          historyList.appendChild(emptyHistory);
+          return;
+        }
+
+        docs.forEach((doc) => {
+          const data = doc.data();
+          const docId = doc.id;
+
+          const itemEl = document.createElement('div');
+          itemEl.className = 'history-item';
+
+          const dateStr = data.createdDateString || 
+            (data.createdAt ? new Date(data.createdAt.toMillis()).toLocaleString('ko-KR') : '방금 전');
+
+          itemEl.innerHTML = `
+            <div class="history-item-top">
+              <span class="history-emotion-tag">
+                <span style="font-size: 1.3rem;">${data.emotionEmoji || '✨'}</span>
+                <span>${data.emotionLabel || '기록'}</span>
+              </span>
+              <span class="history-date">${dateStr}</span>
+            </div>
+            <div class="history-diary-text">${escapeHtml(data.diaryText || '')}</div>
+            <div class="history-ai-reply">💬 ${escapeHtml(data.aiMessage || '')}</div>
+            <div class="history-item-footer">
+              <button class="btn-delete-history" data-id="${docId}" title="기록 삭제">
+                <i class="fa-regular fa-trash-can"></i> 삭제
+              </button>
+            </div>
+          `;
+
+          const deleteBtn = itemEl.querySelector('.btn-delete-history');
+          deleteBtn.addEventListener('click', async (e) => {
+            e.stopPropagation();
+            if (confirm('이 일기 기록을 삭제하시겠습니까?')) {
+              try {
+                await db.collection('diaries').doc(docId).delete();
+                showToast('🗑️ 일기 기록이 삭제되었습니다.');
+              } catch (err) {
+                console.error('Delete error:', err);
+                showToast('삭제 중 오류가 발생했습니다.');
+              }
+            }
+          });
+
+          historyList.appendChild(itemEl);
+        });
+      }
+
+      function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+      }
+
+      // ----------------------------------------------------
+      // 7. TTS & Copy Utilities
+      // ----------------------------------------------------
+      ttsReadBtn.addEventListener('click', () => {
+        if (!('speechSynthesis' in window)) {
+          showToast('⚠️ 현재 브라우저는 음성 출력을 지원하지 않습니다.');
+          return;
+        }
+
+        const textToSpeak = aiMessageText.textContent;
+        if (!textToSpeak) return;
+
+        window.speechSynthesis.cancel();
+
+        const utterance = new SpeechSynthesisUtterance(textToSpeak);
+        utterance.lang = 'ko-KR';
+        utterance.rate = 0.95;
+        utterance.pitch = 1.05;
+
+        ttsReadBtn.innerHTML = '<i class="fa-solid fa-circle-stop"></i> 읽는 중... (클릭 시 정지)';
+        ttsReadBtn.style.color = '#D9482C';
+
+        utterance.onend = () => {
+          ttsReadBtn.innerHTML = '<i class="fa-solid fa-volume-high"></i> 목소리로 듣기';
+          ttsReadBtn.style.color = '';
+        };
+
+        utterance.onerror = () => {
+          ttsReadBtn.innerHTML = '<i class="fa-solid fa-volume-high"></i> 목소리로 듣기';
+          ttsReadBtn.style.color = '';
+        };
+
+        window.speechSynthesis.speak(utterance);
+        showToast('🔊 AI의 위로 메시지를 따뜻한 목소리로 들려드립니다.');
+      });
+
+      copyResultBtn.addEventListener('click', async () => {
+        if (!latestAiResponse) return;
+
+        try {
+          await navigator.clipboard.writeText(latestAiResponse);
+          showToast('📋 AI의 답변이 클립보드에 복사되었습니다!');
+        } catch (err) {
+          const tempArea = document.createElement('textarea');
+          tempArea.value = latestAiResponse;
+          document.body.appendChild(tempArea);
+          tempArea.select();
+          document.execCommand('copy');
+          document.body.removeChild(tempArea);
+          showToast('📋 AI의 답변이 복사되었습니다!');
+        }
+      });
+
+      function showToast(message) {
+        if (toastTimeout) clearTimeout(toastTimeout);
+
+        toast.textContent = message;
+        toast.classList.remove('hidden');
+
+        toastTimeout = setTimeout(() => {
+          toast.classList.add('hidden');
+        }, 3200);
+      }
+
+      // Initialize
+      updateCharCount();
+      subscribeToDiaryHistory();
+    });
+  </script>
+</body>
+</html>
